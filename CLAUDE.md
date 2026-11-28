@@ -398,7 +398,12 @@ so the session is unit-tested with fakes (no live 3270 client needed).
   the **body from row 3**; and the **PF-key help on the last row** (`geom.HelpRow()`; 23 on a
   MOD 2). Cursor lands on the primary input field. New screens take a `screens.Geometry` (or
   the `internal/ui3270` row helpers) instead of hard-coding row numbers — MOD 3/4/5 clients get
-  taller layouts, content stays within columns 0–79. Unit tests assert field *names/content/
+  taller layouts, and body content stays within columns 0–79. Width adaptation is minimal and
+  in progress: only the **title row** follows a wider screen (`screens.Geometry.CenterCol`
+  centers on the full negotiated width, and `screens.titleRowIndicatorCol` steps the menu/help
+  page indicator right of the title so its attribute byte cannot blank a title character).
+  `internal/ui3270` still centers titles on a hard 80, so admin panel titles do not move on a
+  MOD 5 — a known, documented mismatch. Unit tests assert field *names/content/
   color*, not row numbers — verify positioning in a real emulator. **The full CUA palette,
   three-band layout, PF-key map, and conscious deviations are specified in
   `docs/dev/ispf-style-guide.md` — all ISPF-layer screens follow it.** Two documented exceptions:

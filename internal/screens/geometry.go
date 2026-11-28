@@ -22,8 +22,9 @@ package screens
 // Geometry is the client terminal's screen size in rows × columns. The zero
 // value — and anything smaller than the 24×80 MOD 2 default in either
 // dimension — normalizes to 24×80, so callers may pass an unknown geometry
-// safely. Content stays within columns 0–79 regardless of width (rows-only
-// adaptation; see the larger-terminals design spec).
+// safely. Body content stays within columns 0–79 regardless of width; the title
+// row is the one element that follows a wider screen (see the larger-terminals
+// design spec and docs/dev/ispf-style-guide.md §2 "Width adaptation").
 type Geometry struct{ Rows, Cols int }
 
 // DefaultGeometry is the 24×80 MOD 2 screen every 3270 client supports.
@@ -110,7 +111,11 @@ func (g Geometry) BodyTopRow() int { return 3 }
 func (g Geometry) BodyBottomRow() int { return g.norm().Rows - 2 }
 
 // CenterCol returns the starting column to center an n-rune string within
-// columns 0..Cols-1, clamped to 0 (never negative).
+// columns 0..Cols-1, clamped to 0 (never negative). It centers on the FULL
+// negotiated width, so a panel title on a 132-column client sits over the
+// middle of the physical screen while the body below it stays within columns
+// 0–79. This is the only width-adaptive piece of the layout; anything sharing
+// the title row must clear the title (see titleRowIndicatorCol).
 func (g Geometry) CenterCol(n int) int {
 	c := (g.norm().Cols - n) / 2
 	if c < 0 {
@@ -123,8 +128,8 @@ func (g Geometry) CenterCol(n int) int {
 // (the per-session User ID / Date / Time / Terminal / System ID / Release
 // panel). It is fixed at 60: the service grid (number col 0, name col 6,
 // description col 17 hard-cut to 40) ends at col 57, and the block's 10-char
-// labels + 7-rune values fit within cols 60-78. Content is always within cols
-// 0-79 (rows-only adaptation), so this does not widen on taller models.
+// labels + 7-rune values fit within cols 60-78. The menu body stays within cols
+// 0-79 at every width, so this does not move on taller or wider models.
 func (g Geometry) StatusBlockCol() int { return 60 }
 
 // Login-screen branding region (login is a documented layout exception; see

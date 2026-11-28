@@ -24,10 +24,11 @@
 // builders deterministic and unit-testable).
 //
 // Layout follows the three-band ISPF convention specified in
-// docs/ispf-style-guide.md: centered title on row 0, command line on row 1,
+// docs/dev/ispf-style-guide.md: centered title on row 0, command line on row 1,
 // red message line on row 2, body from row 3, PF-key help on the last row.
 // All rows are 0-based and computed from a Geometry (taller MOD 3/4/5
-// terminals get more body rows; content always stays within columns 0–79).
+// terminals get more body rows; body content always stays within columns 0–79,
+// while the title row centers on the full negotiated width).
 // Two screens deviate deliberately: the login screen (branding-forward
 // layout, style guide §6.8) and the MOTD/NEWS screen (chrome-less classic
 // TSO/READY look — no title, no PF help, a "***" page gate on the last row).

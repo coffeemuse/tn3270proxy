@@ -72,7 +72,9 @@ Notes:
 
 Every ISPF-layer screen uses the same vertical structure. Rows are 0-based; a MOD-2
 screen is rows 0..23. Taller models (MOD 3/4/5) stretch the **body** only — the top
-and bottom bands stay anchored. Content always stays within columns 0–79.
+and bottom bands stay anchored. Body content stays within columns 0–79 on every
+model; the title row is the one element that follows a wider screen. See
+[Width adaptation](#width-adaptation).
 
 ```
  col: 0         1         2         3         4         5         6         7
@@ -123,7 +125,49 @@ The band model replaces the old all-bottom-anchored helpers. Target helper set
 Moving the message band to the top **frees the two bottom rows** the old error line
 occupied; list page size and form capacity are recomputed from the new bands
 (roughly neutral to slightly larger versus today). Title centering is computed from
-`Cols` (centered within 0–79).
+the **full negotiated `Cols`** — see [Width adaptation](#width-adaptation).
+
+### Width adaptation
+
+The layout adapts to **rows** freely and to **columns** minimally. Full width
+adaptation is the intended end state; what follows is the current step toward it.
+
+**Rows adapt.** MOD 3/4/5 clients get a taller body. The top band (rows 0–2) and the
+bottom band stay anchored, so every helper in the table above still resolves.
+
+**Body columns do not adapt yet.** The service grid, the menu status block, list
+rows, forms, the editor and the help text all stay within **columns 0–79** at every
+negotiated width. A MOD 5 (27×132) session renders them exactly as a MOD 2 does.
+This is deliberate for now: 80 columns is the one width every client supports, and
+re-flowing each body layout per width multiplies what a real emulator has to verify.
+
+**The title row does adapt.** `screens.Geometry.CenterCol` centers on the full
+negotiated width, so on a 132-column screen the panel title sits over the middle of
+the physical screen. The title-row indicator (`ITEMS x TO y OF z` on the service
+menu, `PAGE x OF y` in the help viewer) follows it:
+
+- Normally the indicator right-aligns so its content ends at **column 79**.
+- When the centered title reaches past that anchor, the indicator instead moves to
+  the first free column right of the title. Both then sit past column 79.
+
+`screens.titleRowIndicatorCol` is the single place this rule lives. Both screens that
+carry an indicator call it, and both build their title through `screens.titleField`,
+so the two placements cannot drift apart.
+
+**The attribute-byte trap.** A 3270 field's `Col` holds its attribute byte and its
+content starts at `Col+1`. A title's last content column is therefore
+`Col+len(title)`, and an element placed at `Col+len(title)` blanks the title's final
+character. Any new title-row element must clear the title by **two** columns, not
+one. Regression guards: `TestMenuScreenIndicatorClearsTitle` and
+`TestHelpScreenIndicatorClearsTitle`, both asserting MOD 2/3/4/5.
+
+**Known gap — `ui3270` titles do not adapt.** `internal/ui3270` centers its titles on
+a hard-coded 80 columns (`ui3270.centerCol`), because its layout functions never
+receive the negotiated width. On a MOD 5 the service menu title sits at column 56,
+while every admin list, form, editor and audit panel puts its title at column 30 — a
+visible 26-column jump when the operator selects `A`. Closing this needs `Cols`
+threaded through the `ui3270` view API. Until that lands, the mismatch is known and
+accepted.
 
 ### The menu option grid (tri-color)
 
@@ -299,8 +343,10 @@ Conscious departures from textbook ISPF, with rationale:
    active keys per §3.
 3. **MOTD/NEWS is chrome-less** — the pre-ISPF TSO/READY layer. Settled in #65; not
    brought under these conventions.
-4. **The menu status block is fixed at column 57** (rows-only adaptation). It does
-   not widen on taller/wider models; content stays within cols 0–79.
+4. **The menu status block is fixed at a constant column** (`StatusBlockCol`, 60 —
+   the service grid's description column hard-cuts at 57, clearing it). It does not
+   move on taller or wider models; the menu body stays within cols 0–79. Only the
+   title row follows a wider screen (see §2 [Width adaptation](#width-adaptation)).
 5. **Command line at the top only.** Real ISPF can place the command line at top or
    bottom (a user setting). We fix it at the top (r1) and do not offer the bottom
    option, for layout simplicity.

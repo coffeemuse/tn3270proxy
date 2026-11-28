@@ -87,7 +87,9 @@ func TestMenuScreenIndicatorClearsTitle(t *testing.T) {
 		if !ok {
 			t.Fatalf("%dx%d: title field %q not found", g.Rows, g.Cols, title)
 		}
-		titleEndCol := titleF.Col + len(title) - 1
+		// A Field's Col holds the attribute byte and content starts at Col+1,
+		// so the title's last content column is Col+len(title).
+		titleEndCol := titleF.Col + len(title)
 
 		indCol, indContent := -1, ""
 		for _, f := range screen {
