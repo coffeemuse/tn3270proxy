@@ -45,7 +45,11 @@ func messageRow() int { return 2 }
 func bodyTopRow() int { return 3 }
 
 // centerCol returns the start column to center an n-rune title within the 0–79
-// content band, clamped to ≥0.
+// content band, clamped to ≥0. It does NOT follow a wider screen: ui3270's layout
+// funcs never receive the negotiated Cols, so an admin title stays put on a MOD 5
+// while screens.CenterCol moves the service-menu title to the physical centre.
+// That mismatch is known and accepted for now — see the "Known gap" note in
+// docs/dev/ispf-style-guide.md §2 "Width adaptation".
 func centerCol(n int) int {
 	c := (80 - n) / 2
 	if c < 0 {

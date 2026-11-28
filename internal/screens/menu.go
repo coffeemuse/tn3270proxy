@@ -111,14 +111,15 @@ func MenuPageBounds(geom Geometry, total int, admin bool, page int) (clamped, st
 func MenuScreen(geom Geometry, services []store.Service, admin bool, settingsLocked bool, status MenuStatus, errMsg string, page int) (go3270.Screen, map[string]store.Service, Cursor) {
 	clamped, start, end, indicator := MenuPageBounds(geom, len(services), admin, page)
 
-	// Right-align the page indicator so its content ends at the screen's right
-	// margin (col 79); this guarantees the full "ITEMS x TO y OF z" never clips
-	// (a Field's Col is the attribute byte, so content starts at Col+1). Kept
-	// within the 80-column logical width per the rows-only adaptation model.
-	indicatorCol := max(79-len(indicator), 0)
+	const title = "TN3270 GATEWAY MENU"
+
+	// The "ITEMS x TO y OF z" indicator right-aligns to the 80-column margin,
+	// but steps right of the centered title on a wide geometry so its attribute
+	// byte never blanks a title character. See titleRowIndicatorCol.
+	indicatorCol := titleRowIndicatorCol(geom, title, indicator)
 
 	screen := go3270.Screen{
-		{Row: geom.TitleRow(), Col: geom.CenterCol(len("TN3270 GATEWAY MENU")), Color: go3270.White, Intense: true, Content: "TN3270 GATEWAY MENU"},
+		titleField(geom, title),
 		{Row: geom.TitleRow(), Col: indicatorCol, Color: go3270.Turquoise, Content: indicator},
 	}
 

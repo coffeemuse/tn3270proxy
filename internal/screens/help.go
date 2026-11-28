@@ -58,11 +58,13 @@ func HelpPageBounds(geom Geometry, total, page int) (clamped, start, end int, in
 // out-of-range pages clamp (see HelpPageBounds).
 func HelpScreen(geom Geometry, title string, lines []string, page int) (go3270.Screen, Cursor) {
 	_, start, end, indicator := HelpPageBounds(geom, len(lines), page)
-	// Right-align the indicator so its content ends at col 79 (a Field's Col
-	// is the attribute byte, so content starts at Col+1) — the menu convention.
-	indicatorCol := max(79-len(indicator), 0)
+	// The "PAGE x OF y" indicator right-aligns to the 80-column margin, but
+	// steps right of the centered title on a wide geometry so its attribute
+	// byte never blanks a title character — the menu convention, shared via
+	// titleRowIndicatorCol.
+	indicatorCol := titleRowIndicatorCol(geom, title, indicator)
 	screen := go3270.Screen{
-		{Row: geom.TitleRow(), Col: geom.CenterCol(len(title)), Color: go3270.White, Intense: true, Content: title},
+		titleField(geom, title),
 		{Row: geom.TitleRow(), Col: indicatorCol, Color: go3270.Turquoise, Content: indicator},
 	}
 	row := geom.BodyTopRow()
